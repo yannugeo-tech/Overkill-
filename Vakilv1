@@ -1,0 +1,179 @@
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+local UserInputService = game:GetService("UserInputService")
+local LocalPlayer = Players.LocalPlayer
+local Camera = workspace.CurrentCamera
+
+local AimbotEnabled = false
+local EspEnabled = false
+
+local ScreenGui = Instance.new("ScreenGui")
+ScreenGui.Name = "AdminMenuGui"
+ScreenGui.Parent = LocalPlayer:WaitForChild("PlayerGui")
+
+local Frame = Instance.new("Frame")
+Frame.Size = UDim2.new(0, 220, 0, 180)
+Frame.Position = UDim2.new(0.1, 0, 0.2, 0)
+Frame.BackgroundColor3 = Color3.fromRGB(25, 25, 25)
+Frame.BorderSizePixel = 0
+Frame.Active = true
+Frame.Draggable = true
+Frame.Parent = ScreenGui
+
+local Title = Instance.new("TextLabel")
+Title.Size = UDim2.new(1, 0, 0, 30)
+Title.BackgroundTransparency = 1
+Title.Text = " ADMIN MENU "
+Title.TextColor3 = Color3.fromRGB(255, 255, 255)
+Title.TextSize = 14
+Title.Font = Enum.Font.SourceSansBold
+Title.Parent = Frame
+
+local AimbotBtn = Instance.new("TextButton")
+AimbotBtn.Size = UDim2.new(0.9, 0, 0, 40)
+AimbotBtn.Position = UDim2.new(0.05, 0, 0.25, 0)
+AimbotBtn.BackgroundColor3 = Color3.fromRGB(40, 40, 40)
+AimbotBtn.Text = "AIMBOT: OFF"
+AimbotBtn.TextColor3 = Color3.fromRGB(200, 200, 200)
+AimbotBtn.Font = Enum.Font.SourceSans
+AimbotBtn.TextSize = 14
+AimbotBtn.Parent = Frame
+
+local EspBtn = Instance.new("TextButton")
+EspBtn.Size = UDim2.new(0.9, 0, 0, 40)
+EspBtn.Position = UDim2.new(0.05, 0, 0.55, 0)
+EspBtn.BackgroundColor3 = Color3.fromRGB(40, 40, 40)
+EspBtn.Text = "ESP: OFF"
+EspBtn.TextColor3 = Color3.fromRGB(200, 200, 200)
+EspBtn.Font = Enum.Font.SourceSans
+EspBtn.TextSize = 14
+EspBtn.Parent = Frame
+
+local function ToggleButton(button, state, text)
+	if state then
+		button.BackgroundColor3 = Color3.fromRGB(35, 60, 35)
+		button.TextColor3 = Color3.fromRGB(0, 255, 100)
+		button.Text = text .. ": ON"
+	else
+		button.BackgroundColor3 = Color3.fromRGB(40, 40, 40)
+		button.TextColor3 = Color3.fromRGB(200, 200, 200)
+		button.Text = text .. ": OFF"
+	end
+end
+
+AimbotBtn.MouseButton1Click:Connect(function()
+	AimbotEnabled = not AimbotEnabled
+	ToggleButton(AimbotBtn, AimbotEnabled, "AIMBOT")
+end)
+
+EspBtn.MouseButton1Click:Connect(function()
+	EspEnabled = not EspEnabled
+	ToggleButton(EspBtn, EspEnabled, "ESP")
+end)
+
+local function GetClosestPlayer()
+	local closestPlayer = nil
+	local shortestDistance = math.huge
+
+	for _, player in pairs(Players:GetPlayers()) do
+		if player ~= LocalPlayer and player.Character and player.Character:FindFirstChild("Head") and player.Character:FindFirstChildOfClass("Humanoid") and player.Character.Humanoid.Health > 0 then
+			local pos, onScreen = Camera:WorldToViewportPoint(player.Character.Head.Position)
+			if onScreen then
+				local mousePos = UserInputService:GetMouseLocation()
+				local distance = (Vector2.new(pos.X, pos.Y) - mousePos).Magnitude
+				if distance < shortestDistance then
+					closestPlayer = player
+					shortestDistance = distance
+				end
+			end
+		end
+	end
+	return closestPlayer
+end
+
+RunService.RenderStepped:Connect(function()
+	if AimbotEnabled then
+		local target = GetClosestPlayer()
+		if target and target.Character and target.Character:FindFirstChild("Head") then
+			Camera.CFrame = CFrame.new(Camera.CFrame.Position, target.Character.Head.Position)
+		end
+	end
+end)
+
+local function CreateEsp(player)
+	local BillboardGui = Instance.new("BillboardGui")
+	BillboardGui.Name = "EspContainer"
+	BillboardGui.AlwaysOnTop = true
+	BillboardGui.Size = UDim2.new(4, 0, 5.5, 0)
+	BillboardGui.ExtentsOffset = Vector3.new(0, 0, 0)
+	
+	local Box = Instance.new("Frame")
+	Box.Size = UDim2.new(1, 0, 1, 0)
+	Box.BackgroundTransparency = 1
+	Box.BorderColor3 = Color3.fromRGB(0, 255, 100)
+	Box.BorderSizePixel = 2
+	Box.Parent = BillboardGui
+
+	local NameLabel = Instance.new("TextLabel")
+	NameLabel.Size = UDim2.new(1, 0, 0, 20)
+	NameLabel.Position = UDim2.new(0, 0, -0.25, 0)
+	NameLabel.BackgroundTransparency = 1
+	NameLabel.Text = player.Name
+	NameLabel.TextColor3 = Color3.fromRGB(255, 255, 255)
+	NameLabel.TextStrokeTransparency = 0
+	NameLabel.Font = Enum.Font.SourceSansBold
+	NameLabel.TextSize = 14
+	NameLabel.Parent = BillboardGui
+
+	local HealthBarBg = Instance.new("Frame")
+	HealthBarBg.Size = UDim2.new(0, 5, 1, 0)
+	HealthBarBg.Position = UDim2.new(-0.15, 0, 0, 0)
+	HealthBarBg.BackgroundColor3 = Color3.fromRGB(50, 50, 50)
+	HealthBarBg.BorderSizePixel = 0
+	HealthBarBg.Parent = BillboardGui
+
+	local HealthBar = Instance.new("Frame")
+	HealthBar.Size = UDim2.new(1, 0, 1, 0)
+	HealthBar.BackgroundColor3 = Color3.fromRGB(0, 255, 100)
+	HealthBar.BorderSizePixel = 0
+	HealthBar.Parent = HealthBarBg
+
+	local connection
+	connection = RunService.RenderStepped:Connect(function()
+		if not EspEnabled or not player.Character or not player.Character:FindFirstChild("Humanoid") or player.Character.Humanoid.Health <= 0 then
+			BillboardGui.Enabled = false
+		else
+			BillboardGui.Enabled = true
+			local humanoid = player.Character.Humanoid
+			local healthRatio = humanoid.Health / humanoid.MaxHealth
+			
+			HealthBar.Size = UDim2.new(1, 0, healthRatio, 0)
+			HealthBar.Position = UDim2.new(0, 0, 1 - healthRatio, 0)
+			
+			if healthRatio >= 0.7 then
+				HealthBar.BackgroundColor3 = Color3.fromRGB(0, 255, 100)
+			elseif healthRatio >= 0.4 and healthRatio < 0.7 then
+				HealthBar.BackgroundColor3 = Color3.fromRGB(255, 215, 0)
+			elseif healthRatio >= 0.15 and healthRatio < 0.4 then
+				HealthBar.BackgroundColor3 = Color3.fromRGB(255, 120, 0)
+			else
+				HealthBar.BackgroundColor3 = Color3.fromRGB(255, 30, 30)
+			end
+		end
+	end)
+
+	player.CharacterAdded:Connect(function(char)
+		local hrp = char:WaitForChild("HumanoidRootPart", 5)
+		if hrp then BillboardGui.Parent = hrp end
+	end)
+
+	local hrp = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+	if hrp then BillboardGui.Parent = hrp end
+end
+
+for _, p in pairs(Players:GetPlayers()) do
+	if p ~= LocalPlayer then CreateEsp(p) end
+end
+Players.PlayerAdded:Connect(function(p)
+	if p ~= LocalPlayer then CreateEsp(p) end
+end)
